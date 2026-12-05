@@ -320,15 +320,16 @@ const fill=(el,first,arr)=>el.innerHTML=[first,...arr].map(v=>`<option>${v}</opt
 fill($("#fs"),"All statuses",OPT.status);
 const tag=s=>s?`<span class="tag ${esc(s)}">${esc(s)}</span>`:"";
 const T=(l,h)=>`<td data-l="${l}">${h}</td>`;
+const dmy=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||""));return m?`${m[3]}-${m[2]}-${m[1]}`:(d||"")};
 const dueDays=d=>Math.round((new Date(d+"T12:00:00")-new Date(TODAY+"T12:00:00"))/864e5);
 const dayWord=n=>Math.abs(n)+(Math.abs(n)===1?" day":" days");
 const nextCell=l=>{if(!l.next)return"";const c=CLOSED.includes(l.status)?"":l.next<TODAY?"over":l.next===TODAY?"today":"";const n=dueDays(l.next),ok=isFinite(n);
   const t=c==="over"&&ok?` (${dayWord(n)} overdue)`:c==="over"?" (overdue)":c==="today"?" (today)":!CLOSED.includes(l.status)&&ok&&n>0?` (due in ${dayWord(n)})`:"";
-  return`<span class="${c}">${l.next}${t}</span>`};
+  return`<span class="${c}">${dmy(l.next)}${t}</span>`};
 function renderLeads(){
   const q=$("#q").value.toLowerCase(),st=$("#fs").selectedIndex,ow=ownerSel("#fo");
   const r=mine().filter(l=>(!q||[l.company,l.contact,l.city,l.mobile,l.email].join(" ").toLowerCase().includes(q))&&(!st||l.status===OPT.status[st-1])&&(!ow||l.owner===ow));
-  $("#lb").innerHTML=r.length?r.map(l=>`<tr data-id="${esc(l.id)}">${T("Company",`<b>${esc(l.company)}</b><small>${esc(l.notes)}</small>`)}${T("Contact",`${esc(l.contact)}<small>${esc(l.desig)} ${esc(l.mobile)} ${liLink(l.linkedin)}</small>`)}${T("City",`${esc(l.city)}<small>${esc(l.industry)}</small>`)}${T("Status",tag(l.status))}${T("Next follow-up",nextCell(l))}${T("Last call",`${esc(l.result)}<small>${esc(l.last)}</small>`)}${T("Owner",esc(l.owner))}</tr>`).join(""):`<tr><td class="empty">No leads here yet. ${admin?"Import leads from the Admin tab or add one.":"Add a lead to get started."}</td></tr>`;
+  $("#lb").innerHTML=r.length?r.map(l=>`<tr data-id="${esc(l.id)}">${T("Company",`<b>${esc(l.company)}</b><small>${esc(l.notes)}</small>`)}${T("Contact",`${esc(l.contact)}<small>${esc(l.desig)} ${esc(l.mobile)} ${liLink(l.linkedin)}</small>`)}${T("City",`${esc(l.city)}<small>${esc(l.industry)}</small>`)}${T("Status",tag(l.status))}${T("Next follow-up",nextCell(l))}${T("Last call",`${esc(l.result)}<small>${esc(dmy(l.last))}</small>`)}${T("Owner",esc(l.owner))}</tr>`).join(""):`<tr><td class="empty">No leads here yet. ${admin?"Import leads from the Admin tab or add one.":"Add a lead to get started."}</td></tr>`;
 }
 function renderFU(){
   const p=$("#fp").value,ow=ownerSel("#fo2"),wk=addDays(7),mo=addDays(30);
@@ -559,7 +560,7 @@ function qDoc(){
   const amt=x=>showDisc?x.p.pM:x.r.pM,rate=x=>showDisc?x.p.rate:x.r.rate;
   const sub=rows.reduce((s,x)=>s+amt(x),0),net=rows.reduce((s,x)=>s+x.r.pM,0),disc=showDisc?sub-net:0;
   const gstP=qNum(Q.gst),inst=qNum(Q.instCharge),gstM=net*gstP/100,gstO=inst*gstP/100;
-  const fd=d=>d?new Date(d+"T12:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"";
+  const fd=dmy;
   const logo=document.querySelector("header .logo").src;
   const line=(a,b,cls="")=>`<tr class="${cls}"><td colspan="3" class="r">${a}</td><td class="r">${b}</td></tr>`;
   $("#qdoc").innerHTML=`<div class="qh"><img alt="HR Mitra" src="${logo}"><div class="r" style="text-align:right"><h2>Quotation</h2><div>No. ${esc(Q.no)}</div><div>Date: ${fd(Q.date)}</div><div>Valid until: ${fd(Q.valid)}</div></div></div>
@@ -611,7 +612,7 @@ $("#qdel").onclick=()=>{if(!confirm("Delete this saved quote?"))return;ls("hrm_q
 $("#qprint").onclick=()=>{qDoc();try{window.print()}catch(e){toast("Printing is not available here. Use your browser's Print option.")}};
 $("#qxl").onclick=async()=>{
   const P=qCalc("p"),R=qCalc("r"),m=canMargin(),hc=P.hc;
-  const wb=XLSX.utils.book_new(),q=[["Company",Q.company],["Quotation no.",Q.no],["Date",Q.date],["Valid until",Q.valid],["HC",hc],[],["Service","Basis","Proposed rate","Revised rate","Proposed / month","Revised / month","Services involved"]];
+  const wb=XLSX.utils.book_new(),q=[["Company",Q.company],["Quotation no.",Q.no],["Date",dmy(Q.date)],["Valid until",dmy(Q.valid)],["HC",hc],[],["Service","Basis","Proposed rate","Revised rate","Proposed / month","Revised / month","Services involved"]];
   Q.lines.forEach((l,i)=>{if(l.on)q.push([l.n,l.pb,P.rows[i].rate,R.rows[i].rate,P.rows[i].pM,R.rows[i].pM,l.d])});
   q.push([],["Total","","","",P.rev,R.rev]);if(qNum(Q.instCharge))q.push(["One-time installation","","","","",qNum(Q.instCharge)]);
   const ws=XLSX.utils.aoa_to_sheet(q);ws["!cols"]=[{wch:28},{wch:10},{wch:14},{wch:14},{wch:16},{wch:16},{wch:60}];XLSX.utils.book_append_sheet(wb,ws,"Quotation");
